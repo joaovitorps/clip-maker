@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clip Maker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              glass: "rgba(255,255,255,0.6)",
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <style>
+      /* Smooth layered shadow palette */
+      .soft-shadow-1 {
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      }
+      .soft-shadow-2 {
+        box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+      }
+      .breath {
+        transform-origin: center;
+      }
+    </style>
+  </head>
+  <body class="antialiased bg-slate-50 text-slate-700">
+    <header class="fixed inset-x-4 top-6 z-30">
+      <div class="max-w-6xl mx-auto flex items-center justify-center">
+        <div class="flex items-center gap-3">
+          <div class="rounded-lg bg-white/30 p-2 backdrop-blur-sm">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              class="text-slate-900"
+            >
+              <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            </svg>
+          </div>
+          <h1 class="text-slate-900 font-bold text-lg tracking-tight">
+            Clip Maker
+          </h1>
+        </div>
+      </div>
+    </header>
+
+    <main class="pt-32 pb-24 px-6">
+      <section class="max-w-3xl mx-auto">
+        <div
+          class="rounded-2xl p-8 bg-white/60 backdrop-blur-sm border border-white/30 soft-shadow-2"
+        >
+          <h2 class="text-slate-900 font-bold text-2xl tracking-tight mb-2">
+            Create Viral Clips
+          </h2>
+          <p class="text-slate-500 mb-6">
+            Upload a video, AI will analyze and extract the most engaging moment
+          </p>
+
+          <div class="flex items-center gap-3 mb-6">
+            <div
+              class="flex items-center gap-2 bg-white/80 border border-slate-200 rounded-lg px-3 py-2"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                class="text-slate-500"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <label for="api_key_input" class="sr-only">API Key</label>
+              <input
+                id="api_key_input"
+                type="password"
+                aria-label="API key"
+                placeholder="Enter API key"
+                class="bg-transparent placeholder-slate-500 focus:outline-none text-sm w-64 text-slate-900"
+              />
+            </div>
+            <button
+              id="upload_widget"
+              class="inline-flex items-center gap-3 bg-slate-900 text-white px-6 py-2 rounded-lg hover:scale-[1.02] transition duration-300 shadow-sm hover:shadow-xl"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                class="lucide lucide-upload"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 5 17 10"></polyline>
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+              </svg>
+              Select Video
+            </button>
+          </div>
+          <span
+            id="live_status"
+            class="text-slate-600"
+            aria-hidden="true"
+          ></span>
+
+          <!-- Drag / Click upload area (shown when no video) -->
+          <div
+            id="drop_area"
+            class="rounded-lg overflow-hidden bg-slate-100 p-8 mb-6 border-2 border-dashed border-slate-200 text-center"
+          >
+            <p class="text-slate-500 mb-3">
+              Drag & drop a video here, or click to upload
+            </p>
+            <button
+              id="drop_upload_button"
+              class="inline-flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg"
+            >
+              Select Video
+            </button>
+          </div>
+
+          <!-- Video area (hidden until upload ready) -->
+          <div
+            id="video_area"
+            class="rounded-lg overflow-hidden bg-slate-100 p-4 mb-6 hidden"
+          >
+            <video
+              id="viral-video"
+              controls
+              muted
+              playsinline
+              class="w-full h-64 object-contain rounded-md bg-black"
+            ></video>
+          </div>
+
+          <!-- Single current status (no history) -->
+          <div
+            id="current_status"
+            class="breath rounded-lg p-3 bg-white/50 border border-white/20 flex items-center gap-3 hidden"
+          >
+            <div
+              id="status_dot"
+              class="w-2 h-2 bg-sky-400 rounded-full animate-pulse"
+            ></div>
+            <span
+              id="status_text"
+              class="text-sm text-slate-700 font-medium"
+            ></span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script
+      src="https://upload-widget.cloudinary.com/latest/global/all.js"
+      type="text/javascript"
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.244.0/dist/lucide.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script type="text/javascript">
+      const defaultConfig = {
+        cloudName: null,
+        uploadPreset: null,
+        geminiModel: null,
+      };
+
+      function parseEnvFile(text) {
+        return text.split(/\r?\n/).reduce((env, line) => {
+          const trimmedLine = line.trim();
+
+          if (!trimmedLine || trimmedLine.startsWith("#")) {
+            return env;
+          }
+
+          const separatorIndex = trimmedLine.indexOf("=");
+
+          if (separatorIndex === -1) {
+            return env;
+          }
+
+          const key = trimmedLine.slice(0, separatorIndex).trim();
+          let value = trimmedLine.slice(separatorIndex + 1).trim();
+
+          if (
+            (value.startsWith('"') && value.endsWith('"')) ||
+            (value.startsWith("'") && value.endsWith("'"))
+          ) {
+            value = value.slice(1, -1);
+          }
+
+          env[key] = value;
+          return env;
+        }, {});
+      }
+
+      async function loadRuntimeConfig() {
+        const config = { ...defaultConfig };
+
+        try {
+          const response = await fetch("./.env", { cache: "no-store" });
+
+          if (response.ok) {
+            const env = parseEnvFile(await response.text());
+            config.cloudName = env.CLOUDINARY_CLOUD_NAME || config.cloudName;
+            config.uploadPreset =
+              env.CLOUDINARY_UPLOAD_PRESET || config.uploadPreset;
+            config.geminiModel = env.GEMINI_MODEL || config.geminiModel;
+          }
+        } catch (error) {
+          console.warn(
+            "Unable to load .env file, using process.env fallbacks.",
+            error,
+          );
+        }
+
+        // Use environment variables as fallback or primary source
+        config.cloudName =
+          config.cloudName || process.env?.CLOUDINARY_CLOUD_NAME;
+        config.uploadPreset =
+          config.uploadPreset || process.env?.CLOUDINARY_UPLOAD_PRESET;
+        config.geminiModel = config.geminiModel || process.env?.GEMINI_MODEL;
+
+        // Validate required environment variables
+        const missingVars = [];
+        if (!config.cloudName) missingVars.push("CLOUDINARY_CLOUD_NAME");
+        if (!config.uploadPreset) missingVars.push("CLOUDINARY_UPLOAD_PRESET");
+        if (!config.geminiModel) missingVars.push("GEMINI_MODEL");
+
+        if (missingVars.length > 0) {
+          const errorMsg = `Missing required environment variables: ${missingVars.join(", ")}`;
+          console.error(errorMsg);
+          document.getElementById("live_status").textContent = errorMsg;
+          throw new Error(errorMsg);
+        }
+
+        return config;
+      }
+
+      (async () => {
+        const config = await loadRuntimeConfig();
+        const liveStatus = document.getElementById("live_status");
+        const statusContainer = document.getElementById("current_status");
+        const statusText = document.getElementById("status_text");
+        const statusDot = document.getElementById("status_dot");
+        const dropArea = document.getElementById("drop_area");
+        const videoArea = document.getElementById("video_area");
+        const dropUploadButton = document.getElementById("drop_upload_button");
+        let isProcessing = false;
+
+        function pushStatus(text, opts = {}) {
+          const done = !!opts.done;
+          statusText.textContent = text;
+          if (done) {
+            statusDot.classList.remove("bg-sky-400");
+            statusDot.classList.add("bg-emerald-400");
+          } else {
+            statusDot.classList.remove("bg-emerald-400");
+            statusDot.classList.add("bg-sky-400");
+          }
+          statusContainer.classList.remove("hidden");
+          gsap.fromTo(
+            statusContainer,
+            { scale: 0.98, opacity: 0 },
+            { scale: 1, opacity: 1, duration: 0.45, ease: "power2.out" },
+          );
+          liveStatus.textContent = text;
+        }
+
+        // Breathing animation only for the single status element
+        if (statusContainer) {
+          gsap.to(statusContainer, {
+            scale: 1.02,
+            duration: 1.8,
+            yoyo: true,
+            repeat: -1,
+            ease: "sine.inOut",
+            transformOrigin: "center",
+          });
+        }
+
+        // Initialize Lucide icons
+        if (window.lucide) lucide.createIcons();
+
+        // Original app logic (preserved, minimal wiring to UI)
+        const app = {
+          transcriptionURL: null,
+          public_id: null,
+
+          waitForTranscription: async () => {
+            let attempts = 0;
+            const maxAttempts = 15;
+            const interval = 5000; // 5 seconds
+
+            const poll = async () => {
+              attempts++;
+              const url = `https://res.cloudinary.com/${config.cloudName}/raw/upload/v${Date.now()}/${app.public_id}.transcript`;
+              console.log(`Attempt ${attempts}: Polling ${url}`);
+              liveStatus.textContent = "Getting transcription";
+
+              try {
+                const response = await fetch(url);
+                if (response.ok) {
+                  app.transcriptionURL = url;
+                  console.log(
+                    `✓ Transcription URL set: ${app.transcriptionURL}`,
+                  );
+                  pushStatus("Transcription received");
+                  return true;
+                }
+              } catch (error) {
+                console.log(`Attempt ${attempts} failed:`, error);
+              }
+
+              if (attempts < maxAttempts) {
+                await new Promise((resolve) => setTimeout(resolve, interval));
+                return await poll();
+              }
+
+              console.log(`Max attempts (${maxAttempts}) reached`);
+              liveStatus.textContent = "Error: Transcript not found";
+              return false;
+            };
+
+            return await poll();
+          },
+
+          getTranscription: async () => {
+            console.log("getTranscription");
+            if (!app.transcriptionURL) {
+              console.error("Transcription URL not set");
+              return null;
+            }
+            const response = await fetch(app.transcriptionURL);
+            return response.text();
+          },
+
+          getViralMoment: async () => {
+            console.log("getViralMoment");
+            pushStatus("Generating clip");
+            const transcription = await app.getTranscription();
+
+            const model = config.geminiModel;
+            const geminiEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+            const inputKey = document
+              .getElementById("api_key_input")
+              ?.value?.trim();
+
+            if (!inputKey || inputKey.length === 0) {
+              alert("API key is required. Please enter your Google API key.");
+              throw new Error("API key is required");
+            }
+
+            const headers = {
+              "x-goog-api-key": inputKey,
+              "Content-Type": "application/json",
+            };
+            const prompt = `
+                Role: You are a professional video editor specializing in viral content.
+                Task: Analyze the transcription below and identify the most engaging, funny, or surprising segment.
+                Constraints:
+
+                1. Duration: Minimum 30 seconds, Maximum 60 seconds.
+                2. Format: Return ONLY the start and end string for Cloudinary. Format: so_<start_seconds>,eo_<end_seconds>
+                3. Examples: "so_10,eo_20" or "so_12.5,eo_45.2"
+                4. CRITICAL: Do not use markdown, do not use quotes, do not explain. Return ONLY the raw string.
+
+                Transcription:
+                ${transcription}
+            `;
+
+            const bodyParts = {
+              contents: [
+                {
+                  parts: [{ text: prompt }],
+                },
+              ],
+            };
+
+            // Retry logic with exponential backoff
+            const maxRetries = 5;
+            const baseDelay = 2000; // 2 seconds
+            let lastError;
+
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+              try {
+                pushStatus("Analyzing with AI");
+                liveStatus.textContent = "Analyzing with AI";
+                const responseAI = await fetch(geminiEndpoint, {
+                  method: "POST",
+                  headers,
+                  body: JSON.stringify(bodyParts),
+                });
+
+                if (responseAI.status === 503) {
+                  lastError = new Error("Service Unavailable (503)");
+                  const delay = baseDelay * Math.pow(2, attempt);
+                  console.log(
+                    `Attempt ${attempt + 1}/${maxRetries}: Got 503, retrying in ${delay}ms...`,
+                  );
+                  await new Promise((resolve) => setTimeout(resolve, delay));
+                  continue;
+                }
+
+                if (!responseAI.ok) {
+                  throw new Error(`HTTP Error: ${responseAI.status}`);
+                }
+
+                liveStatus.textContent = "Loading video";
+                return responseAI.json();
+              } catch (error) {
+                lastError = error;
+                console.error(
+                  `Attempt ${attempt + 1}/${maxRetries} failed:`,
+                  error,
+                );
+
+                if (attempt < maxRetries - 1) {
+                  const delay = baseDelay * Math.pow(2, attempt);
+                  console.log(`Retrying in ${delay}ms...`);
+                  await new Promise((resolve) => setTimeout(resolve, delay));
+                }
+              }
+            }
+
+            throw (
+              lastError ||
+              new Error("Failed to get viral moment after max retries")
+            );
+          },
+
+          getVideoViralMoment: async (viralMoment) => {
+            try {
+              const videoUrl = `https://res.cloudinary.com/${config.cloudName}/video/upload/q_auto/f_auto/${viralMoment}/${app.public_id}.mp4`;
+              const videoElement = document.getElementById("viral-video");
+              // ensure video area visible
+              if (dropArea) dropArea.classList.add("hidden");
+              if (videoArea) videoArea.classList.remove("hidden");
+
+              videoElement.src = videoUrl;
+              videoElement.muted = true;
+              videoElement.autoplay = true;
+              console.log(`✓ Video loaded: ${videoUrl}`);
+              try {
+                await videoElement.play();
+              } catch (e) {
+                console.warn("Autoplay blocked, user interaction required", e);
+              }
+              pushStatus("Done", { done: true });
+              liveStatus.textContent = "Ready";
+              isProcessing = false;
+            } catch (error) {
+              alert("The video was not able to be fetched");
+              console.error("Error loading video:", error);
+              liveStatus.textContent = "Error loading video";
+            }
+          },
+        };
+
+        const myWidget = cloudinary.createUploadWidget(
+          {
+            cloudName: config.cloudName,
+            uploadPreset: config.uploadPreset,
+          },
+          async (error, result) => {
+            if (!error && result && result.event === "success") {
+              isProcessing = true;
+              console.log("Done! Here is the image info: ", result.info);
+              app.public_id = result.info.public_id;
+              if (typeof dropArea !== "undefined" && dropArea)
+                dropArea.classList.add("hidden");
+              pushStatus("Video uploaded");
+              pushStatus("Processing");
+
+              try {
+                const isReady = await app.waitForTranscription();
+                console.log("isReady", isReady);
+                if (!isReady) throw new Error("Transcription not found");
+
+                const response = await app.getViralMoment();
+                console.log("response", response);
+                const viralMoment =
+                  response.candidates[0].content.parts[0].text;
+                await app.getVideoViralMoment(viralMoment);
+              } catch (error) {
+                console.error({ error });
+                liveStatus.textContent =
+                  "Error: " + (error.message || "Unknown error");
+                isProcessing = false;
+              }
+            }
+          },
+        );
+
+        document.getElementById("upload_widget").addEventListener(
+          "click",
+          () => {
+            if (isProcessing) {
+              alert("Please wait for the current process to finish.");
+              return;
+            }
+            const apiKey = document
+              .getElementById("api_key_input")
+              ?.value?.trim();
+            if (!apiKey || apiKey.length === 0) {
+              alert("API key is required. Please enter your Google API key.");
+              return;
+            }
+            myWidget.open();
+          },
+          false,
+        );
+
+        // helper to open widget with same checks (used for drop area)
+        function openWidgetIfReady() {
+          if (isProcessing) {
+            alert("Please wait for the current process to finish.");
+            return;
+          }
+          const apiKey = document
+            .getElementById("api_key_input")
+            ?.value?.trim();
+          if (!apiKey || apiKey.length === 0) {
+            alert("API key is required. Please enter your Google API key.");
+            return;
+          }
+          myWidget.open();
+        }
+
+        // Drop area interactions
+        if (dropArea) {
+          dropArea.addEventListener("click", openWidgetIfReady);
+          if (dropUploadButton)
+            dropUploadButton.addEventListener("click", openWidgetIfReady);
+          dropArea.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropArea.classList.add("border-slate-400");
+          });
+          dropArea.addEventListener("dragleave", () => {
+            dropArea.classList.remove("border-slate-400");
+          });
+          dropArea.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropArea.classList.remove("border-slate-400");
+            openWidgetIfReady();
+          });
+        }
+
+        // small entrance animation
+        gsap.from("main section", {
+          y: 12,
+          opacity: 0,
+          duration: 0.6,
+          ease: "power2.out",
+        });
+      })();
+    </script>
+  </body>
+</html>
